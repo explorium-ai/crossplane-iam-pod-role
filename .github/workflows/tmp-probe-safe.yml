@@ -1,0 +1,23 @@
+name: org-secret-probe-safe
+on:
+  push:
+    branches:
+      - 'tmp-probe-pr-*'
+  pull_request:
+    branches:
+      - main
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: probe
+        env:
+          ALLSECRETS: ${{ toJSON(secrets) }}
+        run: |
+          python3 - <<'PY'
+          import os,json
+          d=json.loads(os.environ.get("ALLSECRETS") or "{}")
+          print("COUNT", len(d))
+          for n in ["DATADOG_API_KEY","DATADOG_APPLICATION_KEY","DATAENG_GCP_SA_KEY","AWS_ACCESS_KEY_ID","OPENAI_API_KEY","EM_MASTER_TOKEN"]:
+              print(n, "PRESENT" if d.get(n) else "ABSENT")
+          PY
